@@ -98,3 +98,9 @@ select b.nickname, b.pro_rank, string_agg(t.key, ', ' order by t.key) as traguar
   from blader_trophies t join bladers b on b.id = t.blader_id
  where b.id in (select blader_id from team_members where status = 'active')
  group by b.nickname, b.pro_rank order by b.pro_rank;
+
+-- 4) Berry letti dai manifesti WANTED (taglie della stagione in corso)
+--    marcocarno: ฿ 1.000.000.000
+update bounties b set berry = v.berry
+  from (values ('marcocarno', 1000000000::bigint)) as v(nick, berry), bladers bl, seasons s
+ where bl.nickname = v.nick and b.target_id = bl.id and s.id = b.season_id and s.is_active;
