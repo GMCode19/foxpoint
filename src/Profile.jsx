@@ -1,17 +1,10 @@
 import { useState } from 'react'
-import { sb, BADGES, phaseName, positions, buildAlbum, ALBUM_GOALS } from './lib'
+import { sb, phaseName, positions, buildAlbum } from './lib'
+import { Trophies } from './Trophies'
 import { Sheet, ask } from './ui'
 import { Icon } from './icons'
 import { TradingCard } from './Card'
 import { Notifications, unsubscribeDevice } from './push'
-
-// avanzamento verso ogni traguardo: [fatto, obiettivo]
-const PROGRESS = {
-  a: w => [Math.min(w.length, 1), 1], b: w => [Math.min(w.length, 5), 5],
-  c: (w, c) => [w.some(x => c(x) === 'top10') ? 1 : 0, 1], d: (w, c) => [w.some(x => ['capo', 'superstar'].includes(c(x))) ? 1 : 0, 1],
-  e: (w, c, r) => [Math.min(r.length, 1), 1], f: (w, c, r) => [r.some(x => ['winner', 'final', 'sf'].includes(x.phase)) ? 1 : 0, 1],
-  g: (w, c, r) => [r.some(x => x.phase === 'winner') ? 1 : 0, 1],
-}
 
 export function Profile({ id, me, d, nick, admin, todo, goTab, back, part, onAvatar, removeAvatar, openAlbum }) {
   const [help, setHelp] = useState(false)
@@ -24,7 +17,6 @@ export function Profile({ id, me, d, nick, admin, todo, goTab, back, part, onAva
   const pend = d.claims.filter(c => c.hunter_id === id && c.status === 'pending').length
   const lostList = d.claims.filter(c => c.target_id === id && c.status === 'approved'), lost = lostList.length
   const penOf = c => d.led.find(l => l.source === 'penalty' && l.ref_id === c.id)?.points || 0
-  const cat = c => d.bountyById[c.bounty_id]?.category
   const manual = d.led.filter(l => l.blader_id === id && !['bounty', 'ranked', 'penalty'].includes(l.source)).reduce((s, l) => s + l.points, 0)
   let tot = 0
   const pts = d.led.filter(l => l.blader_id === id)
@@ -60,40 +52,7 @@ export function Profile({ id, me, d, nick, admin, todo, goTab, back, part, onAva
     <LineChart pts={pts} self={self} />
 
     <h2>Traguardi</h2>
-    <div className="goals">
-      {BADGES.map(x => {
-        const [cur, max] = PROGRESS[x.k](won, cat, rk), done = cur >= max
-        return (
-          <div key={x.k} className={'goal' + (done ? ' on' : '')}>
-            <span className="goal-ic" aria-hidden="true">{x.i}</span>
-            <span className="goal-txt"><b>{x.n}</b><small>{x.d}</small>
-              {max > 1 && !done && <span className="bar" role="progressbar" aria-valuenow={cur} aria-valuemax={max}><i style={{ width: `${cur / max * 100}%` }} /></span>}</span>
-            <span className="goal-state">{done ? <Icon.check width="18" height="18" /> : max > 1 ? `${cur}/${max}` : ''}</span>
-          </div>
-        )
-      })}
-    </div>
-
-    {d.album && <>
-      <h2>Traguardi dell'album</h2>
-      <div className="goals">
-        {(() => {
-          const got = new Set((d.achievements || []).filter(x => x.blader_id === id).map(x => x.key))
-          const people = new Set((d.album || []).filter(c => c.hunter_id === id && c.status === 'approved').map(c => c.target_id)).size
-          return ALBUM_GOALS.map(x => {
-            const done = got.has(x.k)
-            return (
-              <div key={x.k} className={'goal' + (done ? ' on' : '')}>
-                <span className="goal-ic" aria-hidden="true">{x.i}</span>
-                <span className="goal-txt"><b>{x.n}</b><small>{x.d}</small>
-                  {x.max && !done && <span className="bar" role="progressbar" aria-valuenow={people} aria-valuemax={x.max}><i style={{ width: `${Math.min(people, x.max) / x.max * 100}%` }} /></span>}</span>
-                <span className="goal-state">{done ? <Icon.check width="18" height="18" /> : x.max ? `${Math.min(people, x.max)}/${x.max}` : ''}</span>
-              </div>
-            )
-          })
-        })()}
-      </div>
-    </>}
+    <Trophies d={d} who={id} />
 
     <h2>Ranked giocate</h2>
     {!rk.length && <div className="empty">{self ? <>Nessuna ranked ancora. <button type="button" className="link" onClick={() => goTab('ranked')}>Guarda le prossime</button></> : 'Nessuna ranked registrata finora.'}</div>}

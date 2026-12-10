@@ -9,15 +9,6 @@ export const MEDAL = ['🥇', '🥈', '🥉']
 export const PODIUM = ['winner', 'final', 'sf']
 export const PHASES = [['winner', 'Vincitore 🏆'], ['final', 'Finale (2°)'], ['sf', 'Semifinale'], ['qf', 'Quarti'],
   ['r16', 'Ottavi (R16)'], ['r32', 'R32'], ['r64', 'R64'], ['r128', 'R128'], ['groups', 'Eliminato ai gironi']]
-export const BADGES = [
-  { k: 'a', i: '🎯', n: 'Prima taglia', d: 'Riscuoti la prima taglia', ok: w => w.length >= 1 },
-  { k: 'b', i: '🔥', n: 'Cacciatore', d: '5 taglie riscosse', ok: w => w.length >= 5 },
-  { k: 'c', i: '👑', n: 'Cacciatore di Top 10', d: 'Batti un blader della top 10', ok: (w, c) => w.some(x => c(x) === 'top10') },
-  { k: 'd', i: '🦊', n: 'Colpo grosso', d: 'Batti un team leader o una superstar', ok: (w, c) => w.some(x => ['capo', 'superstar'].includes(c(x))) },
-  { k: 'e', i: '🎟️', n: 'Prima ranked', d: 'Gioca la prima ranked', ok: (w, c, r) => r.length >= 1 },
-  { k: 'f', i: '🏅', n: 'Sul podio', d: 'Arriva almeno in semifinale in una ranked', ok: (w, c, r) => r.some(x => PODIUM.includes(x.phase)) },
-  { k: 'g', i: '🏆', n: 'Campione', d: 'Vinci una ranked', ok: (w, c, r) => r.some(x => x.phase === 'winner') },
-]
 export const LOGO = import.meta.env.BASE_URL + 'logo.png'
 export const APP_URL = window.location.origin + import.meta.env.BASE_URL
 export const SYNC_URL = 'https://github.com/GMCode19/foxpoint/actions/workflows/sync-pbi.yml'

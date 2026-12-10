@@ -4,6 +4,7 @@ import { ask, toast } from './ui'
 import { Icon } from './icons'
 import { makeCalc, AdminResult, AddTournament } from './Ranked'
 import { ago } from './Leaderboard'
+import { fmtBerry } from './trophies'
 
 export function AdminPanel({ d, team, nick, act, part, onPart, active, free, revoke, saveBounty, uploadPhoto, removePhoto, back, reload, adminClaims, isMember, me }) {
   const [showAllClaims, setShowAllClaims] = useState(false)
@@ -82,7 +83,7 @@ export function AdminPanel({ d, team, nick, act, part, onPart, active, free, rev
     <h2>Taglie (valori e attivazione)</h2>
     <p className="mut note">Fox Blader: valore automatico in base alla posizione Fox Point (1° 60, 2° 50, 3° 40, 4°-5° 30, poi 20); chi perde perde metà. Top 10: il valore è legato alla <b>posizione</b>. Se cambi quello del 2°, cambi il valore del 2° posto: quando la classifica PBI cambia, ogni mattina le taglie slittano da sole (chi entra in top 10 si attiva, chi esce si disattiva).</p>
     {[...d.bounties].sort((a, b) => gi(a.category) - gi(b.category) || byRank(a, b)).map(b =>
-      <BountyRow key={b.id + b.value + b.active} b={b}
+      <BountyRow key={b.id + b.value + b.active + (b.berry ?? '')} b={b}
         name={`#${d.bl[b.target_id]?.pro_rank ?? '–'} ${nick(b.target_id)}`}
         note={`${GROUPS.find(g => g[0] === b.category)?.[1]}${b.category === 'top10' && (d.bl[b.target_id]?.pro_rank ?? 999) > 10 ? ' · ⚠ fuori top 10' : ''}`}
         photo={d.photos[b.target_id]} onPhoto={f => uploadPhoto(b, f)} onRemovePhoto={() => removePhoto(b)}
@@ -139,8 +140,10 @@ function ReqRow({ r, free, act }) {
 
 function BountyRow({ b, name, note, onSave, photo, onPhoto, onRemovePhoto }) {
   const [v, setV] = useState(b.value), [a, setA] = useState(b.active)
+  const [berry, setBerry] = useState(b.berry == null ? '' : Number(b.berry).toLocaleString('it-IT'))
+  const berryNum = berry.replace(/\D/g, '') === '' ? null : +berry.replace(/\D/g, '')
   return (
-    <div className="row">
+    <div className="row bounty-row">
       <label className="thumb" title={photo ? 'Cambia foto' : 'Aggiungi foto'}>
         {photo ? <img src={photo} alt="" /> : <span>📷</span>}
         <input type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPhoto(f) }} />
@@ -149,8 +152,14 @@ function BountyRow({ b, name, note, onSave, photo, onPhoto, onRemovePhoto }) {
       {b.category === 'fox'
         ? <span className="pts num" title="Automatico: dipende dalla posizione in classifica">{b.value}</span>
         : <input type="number" min="0" value={v} onChange={e => setV(+e.target.value)} />}
+      {'berry' in b && <label className="berry">
+        <span>Berry sul manifesto</span>
+        <input inputMode="numeric" placeholder="es. 1.500.000.000" value={berry} onChange={e => setBerry(e.target.value)}
+          onBlur={() => setBerry(berryNum == null ? '' : berryNum.toLocaleString('it-IT'))} />
+        <small>{berryNum == null ? 'Serve ai traguardi "Taglia pesante" e "Miliardario"' : '= ' + fmtBerry(berryNum)}</small>
+      </label>}
       <label className="chk"><input type="checkbox" checked={a} onChange={e => setA(e.target.checked)} /> attiva</label>
-      <button onClick={() => onSave(b.id, v, a)}>Salva</button>
+      <button onClick={() => onSave(b.id, v, a, berryNum)}>Salva</button>
     </div>
   )
 }

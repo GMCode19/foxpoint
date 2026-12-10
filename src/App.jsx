@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useCallback, useRef } from 'react'
+import { lazy, Suspense, useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { sb, LOGO, PHOTO_BUCKET, AVATAR_BUCKET, err, fetchAll, once, loadPhotos, loadAvatars, RARITIES, want3d } from './lib'
 import { Auth, NewPassword, Join } from './Auth'
 import { Profile } from './Profile'
@@ -10,6 +10,8 @@ import { AlbumView } from './Album'
 import { CropModal } from './Crop'
 import { UIHost, ask, toast } from './ui'
 import { Icon } from './icons'
+import { TrophyUnlocked, trophyData } from './Trophies'
+import { computeTrophies, unlockedKeys, TROPHY } from './trophies'
 
 // l'apertura delle bustine (con GSAP) si scarica solo quando c'è davvero una carta da sbloccare
 const Unlock = lazy(() => import('./Unlock').then(m => ({ default: m.Unlock })))
@@ -62,6 +64,20 @@ function writeCache(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } c
 const HASH = { rank: 'classifica', bounty: 'taglie', ranked: 'ranked', profile: 'profilo', admin: 'admin', album: 'album' }
 const TITLE = { rank: 'Classifica', bounty: 'Taglie', ranked: 'Ranked', profile: 'Profilo', admin: 'Admin', album: 'Album' }
 let staticData = null   // tabella punti PBI: non cambia, la leggo una volta sola
+
+// dati per i traguardi: tutte le stagioni (le riscossioni approvate, le taglie, la classifica finale) e i traguardi registrati dal database.
+// Non devono mai bloccare l'app: se qualcosa manca (per esempio lo script 15 non ancora eseguito) si usa quello che c'è.
+async function loadTrophyData(team) {
+  const safe = p => p.catch(() => [])
+  const [hist, bounties, seasons, led, trophies] = await Promise.all([
+    safe(fetchAll(() => sb.from('claims').select('*').eq('team_id', team).eq('status', 'approved').order('created_at').order('id'))),
+    safe(fetchAll(() => sb.from('bounties').select('*').eq('team_id', team).order('id'))),
+    safe(fetchAll(() => sb.from('seasons').select('id, year, is_active').eq('team_id', team).order('id'))),
+    safe(fetchAll(() => sb.from('points_ledger').select('id, blader_id, season_id, points').eq('team_id', team).order('id'))),
+    safe(fetchAll(() => sb.from('blader_trophies').select('*').order('unlocked_at'))),
+  ])
+  return { hist, bounties, seasons, led, trophies }
+}
 
 function build(raw) {
   const byId = a => Object.fromEntries(a.map(x => [x.id, x]))
@@ -119,7 +135,7 @@ function Team({ m }) {
       const season = seasons?.[0]?.id ?? '00000000-0000-0000-0000-000000000000'
       staticData ||= await Promise.all([all('ranked_tiers', x => x.order('sort')), all('ranked_tier_points', x => x.order('tier').order('phase'))])
       const [tiers, tp] = staticData
-      const [board, bounties, claims, bladers, reqs, led, tours, entries, photos, album, achievements] = await Promise.all([
+      const [board, bounties, claims, bladers, reqs, led, tours, entries, photos, album, achievements, tro] = await Promise.all([
         all('leaderboard', x => x.eq('team_id', team).order('fox_points', { ascending: false }).order('nickname')),
         all('bounties', x => x.eq('team_id', team).eq('season_id', season).order('id')),
         all('claims', x => x.eq('team_id', team).eq('season_id', season).order('created_at', { ascending: false }).order('id')),
@@ -133,12 +149,13 @@ function Team({ m }) {
         fetchAll(() => sb.from('claims').select('id, status, bounty_id, hunter_id, target_id, card_rarity, card_seen_at, created_at, played_on, tournament_id')
           .eq('team_id', team).eq('status', 'approved').not('card_rarity', 'is', null).order('created_at').order('id')).catch(() => null),
         fetchAll(() => sb.from('album_achievements').select('*').order('unlocked_at')).catch(() => []),
+        loadTrophyData(team),
       ])
       if (my !== seq.current) return
       const members = new Set(board.map(r => r.blader_id))
       const avatars = await loadAvatars(bladers.filter(b => members.has(b.id))).catch(() => ({}))
       if (my !== seq.current) return
-      const raw = { board, bounties, claims, bladers, reqs, led, tours, entries, photos, avatars, tiers, tp, album, achievements }
+      const raw = { board, bounties, claims, bladers, reqs, led, tours, entries, photos, avatars, tiers, tp, album, achievements, tro }
       setD(build(raw)); setOffline(null)
       if (armed.current) { armed.current = false; setAutoIds(new Set((album || []).filter(c => c.hunter_id === me && !c.card_seen_at).map(c => c.id))) }
       writeCache(cacheKey, { at: Date.now(), raw })
@@ -165,6 +182,14 @@ function Team({ m }) {
     window.addEventListener('online', load)
     return () => { clearTimeout(t); sb.removeChannel(ch); document.removeEventListener('visibilitychange', vis); window.removeEventListener('online', load) }
   }, [team, load])
+
+  // traguardi sbloccati dall'ultima volta (la prima volta si registrano in silenzio quelli già ottenuti)
+  const troKey = 'fx-tro-' + me
+  const [troSeen, setTroSeen] = useState(() => { try { return JSON.parse(localStorage.getItem(troKey)) } catch { return null } })
+  const troMine = useMemo(() => d?.tro ? unlockedKeys(computeTrophies(trophyData(d), me)) : null, [d, me])
+  const saveTroSeen = keys => { setTroSeen(keys); try { localStorage.setItem(troKey, JSON.stringify(keys)) } catch { /* solo comodità */ } }
+  useEffect(() => { if (troMine && !troSeen) saveTroSeen(troMine) }, [troMine, troSeen])
+  const troNew = troMine && troSeen && !offline ? troMine.filter(k => !troSeen.includes(k)) : []
 
   if (!d) return <Skeleton />
 
@@ -209,9 +234,11 @@ function Team({ m }) {
       input: { placeholder: 'Motivo (facoltativo)' }, ok: 'Revoca', danger: true })
     if (why !== null && await act('revoke_claim', { p_claim: c.id, p_note: why })) toast('Vittoria revocata')
   }
-  async function saveBounty(id, value, isActive) {
+  async function saveBounty(id, value, isActive, berry) {
     await once('bounty' + id, async () => {
-      const { error } = await sb.from('bounties').update({ value, active: isActive }).eq('id', id)
+      const upd = { value, active: isActive }
+      if ('berry' in (d.bountyById[id] || {})) upd.berry = berry   // solo se il database ha già la colonna (script 15)
+      const { error } = await sb.from('bounties').update(upd).eq('id', id)
       if (error) return err(error)
       toast('Taglia salvata', { kind: 'ok' }); await load()
     })
@@ -315,6 +342,14 @@ function Team({ m }) {
         </button>
       })()}
       {unseen.length > 0 && (packOpen || unseen.some(c => autoIds.has(c.id))) && <Suspense fallback={null}><Unlock d={d} items={unseen} nick={nick} onDone={markSeen} onAlbum={() => { setPid(me); setTab('album') }} /></Suspense>}
+      {unseen.length === 0 && !packOpen && troNew.length > 0 && (() => {
+        // un traguardo a più livelli mostra solo il livello più alto appena raggiunto
+        const best = new Map()
+        for (const k of troNew) { const [key, lv] = k.split(':'); if (TROPHY[key] && +lv > (best.get(key) || 0)) best.set(key, +lv) }
+        const items = [...best].map(([k, lv]) => ({ t: TROPHY[k], lv })).sort((a, z) => z.t.levels[z.lv - 1].t - a.t.levels[a.lv - 1].t)
+        const done = () => saveTroSeen([...new Set([...troSeen, ...troMine])])
+        return items.length ? <TrophyUnlocked items={items} onClose={done} onShow={() => { done(); setPid(me); setTab('profile'); setTimeout(() => document.querySelector('.tro-sum')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80) }} /> : null
+      })()}
       {crop && (crop.avatar
         ? <CropModal file={crop.file} name={nick(me)} ratio={1} title="La tua foto profilo" onCancel={() => setCrop(null)} onSave={uploadAvatar} />
         : <CropModal file={crop.file} name={nick(crop.b.target_id)} onCancel={() => setCrop(null)} onSave={img => uploadPhoto(crop.b, img)} />)}

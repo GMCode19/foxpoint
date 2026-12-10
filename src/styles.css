@@ -829,3 +829,43 @@ body:has(.newcard) .scroller::after{content:"";display:block;height:76px}  /* l'
 .po-wait i{width:46px;height:46px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--rc);animation:wait-spin .9s linear infinite}
 @keyframes wait-in{to{opacity:1}}@keyframes wait-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.po-wait i{animation:none}}
+
+/* ===== Traguardi ===== */
+.tro-sum{display:flex;flex-direction:column;gap:2px;padding:12px 14px;background:var(--card);border:1px solid var(--line);scroll-margin-top:12px}
+.tro-sum>span:first-child{font-size:.95rem}.tro-sum b{font-size:1.5rem;margin-right:4px}.tro-sum small{display:block;color:var(--mut);font-size:.8rem}
+.tro-fam h3{display:flex;align-items:baseline;gap:8px;margin:18px 0 8px;font-family:var(--display);font-weight:700;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;color:var(--tx)}
+.tro-fam h3 small{color:var(--mut);font-weight:600;letter-spacing:.02em}
+.tro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+button.tro{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 4px 9px;border-radius:12px;background:#130e1c;border:1px solid #221a31;box-shadow:none;color:var(--mut);white-space:normal;text-align:center}
+button.tro:hover:not(:disabled){transform:none;box-shadow:none;filter:none;border-color:#3a2d55}
+button.tro:active:not(:disabled){transform:scale(.96)}
+button.tro.on{color:var(--tx);background:linear-gradient(180deg,#1f1630,#130e1c)}
+button.tro b{font-size:.74rem;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
+button.tro small{font-size:.72rem;color:var(--mut)}
+.tro-dots{display:flex;gap:3px}.tro-dots i{width:6px;height:6px;border-radius:50%;background:#2f2640}
+.tro-dots i.t1{background:#C8C6CE}.tro-dots i.t2{background:#B98CFF}.tro-dots i.t3{background:#F2C14E}.tro-dots i.t4{background:linear-gradient(135deg,#FF8AD8,#7FE3FF)}
+.trophy-ic{display:block;flex:0 0 auto;overflow:visible}
+.trophy-ic.t3,.trophy-ic.t4{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--tc) 45%,transparent))}
+.tro-head{display:flex;align-items:center;gap:14px}.tro-head h2{margin:2px 0 4px;color:var(--tx);text-transform:none;letter-spacing:.02em;font-size:1.35rem}
+.tro-head p{margin:0;font-size:.92rem}
+.eyebrow{font-family:var(--display);font-weight:700;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.tro-next{padding:10px 12px;background:#130e1c;border:1px solid #241b36;border-radius:12px}
+.tro-next>span:first-child{display:flex;justify-content:space-between;gap:10px;font-size:.9rem}.tro-next small{color:var(--mut)}
+.tro-levels{display:flex;flex-direction:column;gap:6px}
+.tro-level{display:flex;align-items:center;gap:12px;padding:6px 10px;border-radius:12px;background:#130e1c;border:1px solid #221a31;color:var(--mut)}
+.tro-level.on{color:var(--tx);border-color:#3a2d55}
+.tro-level>span:not(.tro-ok){flex:1;min-width:0}.tro-level small{display:block;font-size:.78rem;color:var(--mut)}
+.tro-ok{color:var(--up);font-weight:800;flex:0 0 auto}
+.tro-who{margin:0;padding:10px 12px;border-radius:12px;background:#130e1c;border:1px solid #241b36;color:var(--mut);font-size:.9rem}
+.tro-new{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:6px 4px 4px}
+.tro-new h2{margin:0;color:var(--tx);text-transform:none;letter-spacing:.02em;font-size:1.4rem;text-wrap:balance}
+.tro-new p{margin:0;max-width:34ch;text-wrap:balance}
+.tro-new button{width:100%;max-width:320px}
+.tro-new-icons{display:flex;justify-content:center;gap:6px;margin:6px 0 2px}
+.tro-new-icons .trophy-ic{animation:troPop .7s cubic-bezier(.2,1.6,.4,1) both}
+.tro-new-icons .trophy-ic:nth-child(2){animation-delay:.12s}.tro-new-icons .trophy-ic:nth-child(3){animation-delay:.24s}
+@keyframes troPop{0%{transform:scale(.3) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.tro-new-icons .trophy-ic{animation:none}}
+.bounty-row label.berry{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:.85rem;color:var(--mut)}
+.bounty-row label.berry input{flex:1 1 160px;max-width:220px}
+.bounty-row label.berry small{flex:1 1 100%}
